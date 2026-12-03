@@ -12,4 +12,6 @@ createServer((req,res) => {
   if (!target.startsWith(root) || !existsSync(target)) { res.writeHead(404); res.end('Not found'); return; }
   res.writeHead(200, { 'Content-Type':types[extname(target)] || 'application/octet-stream', 'Cache-Control':'no-store' });
   createReadStream(target).pipe(res);
-}).listen(8765, () => console.log('WB Peak Area is running at http://localhost:8765'));
+}).listen(Number(process.env.WB_PREVIEW_PORT || 8765), '127.0.0.1', function () {
+  console.log('WB Peak Area is running at http://127.0.0.1:' + this.address().port);
+});

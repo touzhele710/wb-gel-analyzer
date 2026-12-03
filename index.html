@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WB Peak Area · V1</title>
+  <title>WB Peak Area · V2</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -26,6 +26,18 @@
     </section>
     <section class="card plot-card"><div class="card-head"><h2>3. Plot Lanes</h2><span id="plotStatus">上传并框选图像后开始</span></div><canvas id="plotCanvas" aria-label="Gel profile"></canvas><p class="hint">橙色竖线是可拖动 divider；拖动后 Area 实时更新。蓝色短线为每个泳道的中心。</p></section>
     <section class="card results"><div class="card-head"><h2>4. Results</h2><div><button id="copyValuesBtn">复制数值</button><button id="copyTableBtn">复制表格</button><button id="csvBtn">导出 CSV</button></div></div><table><thead><tr><th>Lane</th><th>Area</th><th>Signal</th></tr></thead><tbody id="resultsBody"><tr><td colspan="3">尚无结果</td></tr></tbody></table></section>
+    <section class="card results">
+      <h2>5. 下次上样量</h2>
+      <p class="hint">选择基准泳道后，下次体积 = 本次体积 × 基准内参积分灰度 ÷ 本泳道内参积分灰度。积分灰度自动扣除背景。</p>
+      <div class="loading-controls">
+        <label><input id="sameVolume" type="checkbox" checked> 各泳道本次体积相同</label>
+        <label id="commonVolumeLabel">每泳道本次体积 (µL) <input id="commonVolume" type="number" min="0" step="any" placeholder="输入体积"></label>
+      </div>
+      <div class="loading-table"><table>
+        <thead><tr><th>泳道</th><th>基准</th><th>内参积分灰度</th><th>本次体积 (µL)</th><th>调整倍数</th><th>下次体积 (µL)</th></tr></thead>
+        <tbody id="loadingBody"><tr><td colspan="6">分析内参条带后可计算</td></tr></tbody>
+      </table></div>
+    </section>
   </main>
   <script src="./vendor/UTIF.js"></script>
   <script type="module" src="./src/app.js"></script>
