@@ -3,32 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WB Peak Area · V2</title>
+  <title>WB 多条带分析 · V4</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <main>
-    <header><p class="eyebrow">LOCAL · NO UPLOAD</p><h1>WB 灰度值（Peak Area）</h1><p>横向框选整排条带，输入泳道数，检查并拖动峰间分隔线。</p></header>
-    <section class="notice"><strong>验证状态：</strong>本原型已按 ImageJ GelAnalyzer 的 profile 反相与 Wand 面积公式设计；背景校正与最终 Area <b>尚未用真实 ImageJ 逐像素/逐 Lane 验证</b>，不能作为 ImageJ 等价结果使用。</section>
+    <header><p class="eyebrow">LOCAL · NO UPLOAD</p><h1>WB 多条带灰度分析</h1><p>每张图片放一排条带，按从左到右相同的样本顺序排列。选择内参后，按泳道计算比值。</p></header>
+    <section class="notice"><strong>逐泳道扣背景</strong>　请在条带上下各留至少 2 行干净背景。点击「查看背景行」检查蓝色区域，避开其他条带和旋转后的空白边角。</section>
+    <section class="card batch">
+      <div class="card-head"><h2>条带列表</h2><label class="file">＋ 添加图片<input id="fileInput" type="file" multiple accept="image/*,.tif,.tiff,.raw16"></label></div>
+      <div id="bands"></div>
+      <p id="importStatus" class="warning" role="status"></p>
+      <p class="hint">可多选、拖入或粘贴图片。点击文件名切换，默认分析整张图。若有多余区域，请分别框选，尽量保持裁剪尺寸、像素尺度和曝光条件一致。</p>
+    </section>
     <section class="grid">
       <article class="card image-card">
-        <div class="card-head"><h2>1. 图像与 ROI</h2><label class="file">上传图片<input id="fileInput" type="file" accept="image/*" /></label></div>
-        <div class="toolbar"><button id="originalBtn" class="active">Original</button><button id="processedBtn">Processed</button><label class="angle-control" title="正数顺时针，负数逆时针"><input id="angleInput" type="number" min="-180" max="180" step="0.1" value="0" />°</label><button id="rotateBtn">应用旋转</button><span id="imageMeta">尚未上传</span></div>
+        <div class="card-head"><h2>1. 图像与 ROI</h2><button id="full">选中整图</button></div>
+        <div class="toolbar"><button id="originalBtn" class="active">原图</button><button id="processedBtn">查看背景行</button><label class="angle-control" title="正数顺时针，负数逆时针"><input id="angleInput" type="number" min="-180" max="180" step="0.1" value="0" />°</label><button id="rotateBtn">应用旋转</button><span id="imageMeta">尚未上传</span></div>
         <canvas id="imageCanvas" aria-label="WB 图像与 ROI"></canvas>
         <p class="hint">支持点击、拖拽及 Ctrl + V 粘贴上传。旋转角度正数为顺时针、负数为逆时针；旋转后重新框选 ROI。在图中按住并拖动即可重画 ROI。所有定量使用旋转后的原始像素矩阵。</p>
       </article>
       <article class="card controls">
-        <h2>2. 分析</h2><label>泳道数量<input id="laneCount" type="number" min="1" max="100" value="6" /></label><label>背景处理<select id="backgroundMode"><option value="none" selected>不扣除背景（默认）</option><option value="subtract">扣除背景（50 px，实验性）</option></select></label>
-        <button id="analyzeBtn" class="primary">分析整排</button>
-        <dl><dt>默认定量</dt><dd>原始 8-bit 图像，不扣除背景</dd><dt>可选背景校正</dt><dd>近似 rolling background · 50 px</dd><dt>输出</dt><dd>ImageJ-style raster peak area</dd></dl>
-        <p class="warning">背景扣除模式尚未完成与 ImageJ 的逐像素验证。此版本不把弱条带删除；无显著峰时保留预期泳道中心。</p>
+        <h2>2. 分析</h2><label>泳道数量<input id="laneCount" type="number" min="1" max="100" value="6" /></label><label>条带极性<select id="polarity"><option value="dark">浅底深色条带</option><option value="bright">深底亮色条带</option></select></label>
+        <button id="analyzeBtn" class="primary">分析当前图片</button><button class="primary" id="all">分析全部图片</button><p class="warning" id="feedback" role="status"></p>
+        <dl><dt>定量位深</dt><dd>单通道无符号 TIFF 保留 8 / 16 位，普通浏览器图片按 8 位灰度读取。</dd><dt>选区高度至少 5 px</dt><dd>上、下各 2 行取背景均值，中间各行计算条带信号。</dd></dl>
+        <p class="warning">选择与图像显示一致的极性。所有图片使用同一极性，混合位深时暂停计算跨位深比值。</p>
       </article>
     </section>
-    <section class="card plot-card"><div class="card-head"><h2>3. Plot Lanes</h2><span id="plotStatus">上传并框选图像后开始</span></div><canvas id="plotCanvas" aria-label="Gel profile"></canvas><p class="hint">橙色竖线是可拖动 divider；拖动后 Area 实时更新。蓝色短线为每个泳道的中心。</p></section>
-    <section class="card results"><div class="card-head"><h2>4. Results</h2><div><button id="copyValuesBtn">复制数值</button><button id="copyTableBtn">复制表格</button><button id="csvBtn">导出 CSV</button></div></div><table><thead><tr><th>Lane</th><th>Area</th><th>Signal</th></tr></thead><tbody id="resultsBody"><tr><td colspan="3">尚无结果</td></tr></tbody></table></section>
+    <section class="card plot-card"><div class="card-head"><h2>3. Plot Lanes</h2><span id="plotStatus">上传并框选图像后开始</span></div><canvas id="plotCanvas" aria-label="Gel profile"></canvas><p class="hint">拖动橙色分隔线可实时更新校正积分灰度和比值。蓝色短线为每个泳道的中心。</p></section>
     <section class="card results">
-      <h2>5. 下次上样量</h2>
-      <p class="hint">选择基准泳道后，下次体积 = 本次体积 × 基准内参积分灰度 ÷ 本泳道内参积分灰度。积分灰度自动扣除背景。</p>
+      <div class="card-head"><h2>4. 灰度与内参比值</h2><div><button id="ratios">复制比值</button> <button id="matrix">复制完整表格</button> <button id="export">导出汇总 CSV</button></div></div>
+      <p id="summary" role="status"></p>
+      <div class="loading-table"><table id="comparison"></table></div>
+      <p class="hint">浅底深色条带的校正积分灰度 =（背景均值 − 信号区均值）× 信号区像素数。亮色条带交换相减顺序。比值 = 目标校正积分灰度 ÷ 同泳道内参校正积分灰度。任一值 ≤ 0 或缺少有效数据时，比值显示 —。</p>
+    </section>
+    <section class="card results"><div class="card-head"><h2>5. 当前图测量明细</h2><div><button id="copyValuesBtn">复制数值</button><button id="copyTableBtn">复制表格</button><button id="csvBtn">导出 CSV</button></div></div><table><thead><tr><th>泳道</th><th>校正积分灰度</th><th>背景均值</th><th>信号区均值</th></tr></thead><tbody id="resultsBody"><tr><td colspan="4">尚无结果</td></tr></tbody></table></section>
+    <section class="card results">
+      <h2>6. 下次上样量</h2>
+      <p class="hint">多图时使用指定内参。选择基准泳道后，下次体积 = 本次体积 × 基准内参积分灰度 ÷ 本泳道内参积分灰度。积分灰度自动扣除背景。</p>
       <div class="loading-controls">
         <label><input id="sameVolume" type="checkbox" checked> 各泳道本次体积相同</label>
         <label id="commonVolumeLabel">每泳道本次体积 (µL) <input id="commonVolume" type="number" min="0" step="any" placeholder="输入体积"></label>

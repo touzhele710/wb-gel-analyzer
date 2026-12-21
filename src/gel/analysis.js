@@ -11,7 +11,7 @@ export function approximateLightBackground(gray,w,h,radius=50){ const tmp=new Ui
 }
 export function profile(gray,w,roi){ const r=normaliseRoi(roi,w,Math.floor(gray.length/w)), p=new Float64Array(r.w); for(let x=0;x<r.w;x++){let sum=0;for(let y=0;y<r.h;y++)sum+=255-gray[(r.y+y)*w+r.x+x];p[x]=sum/r.h;}return p; }
 export function normaliseRoi(r,w,h){let x=Math.max(0,Math.round(r.x)),y=Math.max(0,Math.round(r.y)),rw=Math.max(2,Math.round(r.w)),rh=Math.max(2,Math.round(r.h));rw=Math.min(rw,w-x);rh=Math.min(rh,h-y);return{x,y,w:rw,h:rh};}
-export function autoDividers(p,n){const len=p.length, centers=[];for(let i=0;i<n;i++){const lo=Math.floor(i*len/n),hi=Math.max(lo+1,Math.floor((i+1)*len/n));let best=lo,bv=-Infinity;for(let x=lo;x<hi;x++)if(p[x]>bv){bv=p[x];best=x;}centers.push(best);}const d=[0];for(let i=0;i<n-1;i++){let lo=Math.min(centers[i],centers[i+1]),hi=Math.max(centers[i],centers[i+1]),best=lo,bv=Infinity;for(let x=lo;x<=hi;x++)if(p[x]<bv){bv=p[x];best=x;}d.push(best);}d.push(len-1);return{centers,dividers:d};}
+export function autoDividers(p,n){const len=p.length, centers=[];for(let i=0;i<n;i++){const lo=Math.floor(i*len/n),hi=Math.max(lo+1,Math.floor((i+1)*len/n));let best=lo,bv=-Infinity;for(let x=lo;x<hi;x++)if(p[x]>bv){bv=p[x];best=x;}centers.push(best);}const d=[0];for(let i=0;i<n-1;i++){let lo=Math.min(centers[i],centers[i+1]),hi=Math.max(centers[i],centers[i+1]),best=lo,bv=Infinity;const mid=Math.floor((i+1)*len/n);for(let x=Math.max(1,lo);x<=hi;x++)if(p[x]<bv || (p[x]===bv && Math.abs(x-mid)<Math.abs(best-mid))){bv=p[x];best=x;}d.push(Math.max(d[d.length-1]+1,Math.min(best,len-1-(n-i-1))));}d.push(len-1);return{centers,dividers:d};}
 
 /** ImageJ GelAnalyzer default plot geometry (horizontal scale factor = 1). */
 export function imageJPlotDimensions(profileLength){let plotWidth=profileLength;if(plotWidth<650)plotWidth=650;if(plotWidth>4*profileLength)plotWidth=4*profileLength;plotWidth=Math.max(2,Math.round(plotWidth));let plotHeight=Math.floor(plotWidth/2);if(plotHeight<250)plotHeight=250;return{plotWidth,plotHeight};}
@@ -26,3 +26,53 @@ export function imageJPeakAreas(p,dividers){const {plotWidth,plotHeight}=imageJP
 // ImageJ's GelAnalyzer reports Wand pixelCount + perimeter/2. We calculate the
 // corresponding closed curve geometry in plot-coordinate pixels (not intensity integral).
 export function peakAreas(p,dividers,plotW,plotH){const min=Math.min(...p),max=Math.max(...p),scale=max===min?1:plotH/(max-min);return dividers.slice(0,-1).map((left,k)=>{const right=dividers[k+1], pts=[[left*plotW/(p.length-1),plotH]];for(let x=left;x<=right;x++)pts.push([x*plotW/(p.length-1),plotH-(p[x]-min)*scale]);pts.push([right*plotW/(p.length-1),plotH]);let a=0,per=0;for(let i=0;i<pts.length;i++){const q=pts[(i+1)%pts.length],z=pts[i];a+=z[0]*q[1]-q[0]*z[1];per+=Math.hypot(q[0]-z[0],q[1]-z[1]);}return {area:Math.abs(a)/2+per/2, signal: p.slice(left,right+1).reduce((s,v)=>s+v,0)};});}
+
+// Each column belongs to one lane, including the rightmost image column.
+export function laneIntegrals(p, dividers, height) {
+  return dividers.slice(0,-1).map((start,i) => {
+    const end = i === dividers.length-2 ? p.length : dividers[i+1];
+    let sum = 0;
+    for (let x=start; x<end; x++) sum += p[x];
+    return Math.round(sum * height);
+  });
+}
+/** Horizontal profile and column totals for rectangular lane measurements.
+ * The four edge rows estimate the background and are excluded from the signal.
+ */
+export function laneColumns(raw, width, roi, bright = false, valid = null) {
+  const {x,y,w,h} = roi;
+  if (h < 5) throw new RangeError('选区高度至少为 5 px');
+  const background = new Float64Array(w);
+  const signal = new Float64Array(w);
+  const curve = new Float64Array(w);
+  const missing = new Uint8Array(w);
+  const sign = bright ? 1 : -1;
+  for (let row = 0; row < h; row++) {
+    const totals = row < 2 || row >= h-2 ? background : signal;
+    const start = (y+row)*width+x;
+    for (let col = 0; col < w; col++) {
+      if (valid && !valid[start+col]) missing[col] = 1;
+      totals[col] += raw[start+col];
+    }
+  }
+  for (let col = 0; col < w; col++) {
+    curve[col] = sign * (signal[col]/(h-4) - background[col]/4);
+  }
+  return {curve, background, signal, missing, sign, height:h-4};
+}
+
+export function measureLanes(columns, dividers) {
+  const {background,signal,missing,sign,height} = columns;
+  return dividers.slice(0,-1).map((start,i) => {
+    const end = i === dividers.length-2 ? signal.length : dividers[i+1];
+    let edges = 0, middle = 0;
+    for (let x=start; x<end; x++) {
+      if (missing[x]) return {net:null, background:null, mean:null};
+      edges += background[x];
+      middle += signal[x];
+    }
+    const width = end-start;
+    // Cancel the common width before division to retain quarter-unit precision.
+    return {net:sign*(middle-edges*height/4), background:edges/(4*width), mean:middle/(height*width)};
+  });
+}
