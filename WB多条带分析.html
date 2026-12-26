@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WB 多条带分析 · V4</title>
+  <title>WB 多条带分析 · V2</title>
   <style>
 :root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#172033;background:#f4f6f8}*{box-sizing:border-box}body{margin:0}main{max-width:1240px;margin:auto;padding:32px 22px 56px}header{margin-bottom:20px}h1{margin:3px 0 8px;font-size:30px}h2{margin:0;font-size:16px}.eyebrow{font:700 11px/1.2 monospace;letter-spacing:1.4px;color:#147a6b}header p:not(.eyebrow){margin:0;color:#5e6876}.notice{border-left:4px solid #d77d22;background:#fff5e8;padding:13px 15px;margin:20px 0;color:#633b16;font-size:14px}.grid{display:grid;grid-template-columns:1fr 270px;gap:16px}.card{background:#fff;border:1px solid #e1e6eb;border-radius:12px;padding:18px;box-shadow:0 2px 10px #17203308}.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.file,input,button,select{font:inherit}button,.file{border:1px solid #ccd5dd;border-radius:7px;padding:8px 11px;background:white;cursor:pointer}.file{font-size:13px;background:#edf5f3;color:#126557}.file input{display:none}button.active{background:#173e42;color:white;border-color:#173e42}.primary{width:100%;background:#147a6b;border-color:#147a6b;color:white;font-weight:700;margin-top:16px}.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}.toolbar button{padding:5px 8px;font-size:12px}.toolbar span{margin-left:auto;color:#66717d;font-size:12px}.angle-control{display:flex;align-items:center;gap:3px;font-size:12px;color:#52606d}.angle-control input{width:64px;padding:5px 6px;border:1px solid #ccd5dd;border-radius:7px}canvas{display:block;width:100%;background:#101417;border-radius:7px;touch-action:none}.image-card canvas{min-height:330px;max-height:580px;object-fit:contain}.image-card canvas.drag-active{outline:3px dashed #f8ad32;outline-offset:-8px;filter:brightness(1.15)}.controls label{display:grid;gap:7px;font-size:14px;font-weight:700}.controls label+label{margin-top:14px}.controls input,.controls select{padding:9px;border:1px solid #ccd5dd;border-radius:7px;width:100%;background:#fff}dl{margin:22px 0 0;font-size:13px}dt{color:#65717c;margin-top:12px}dd{margin:3px 0;color:#1b2731}.hint,.warning{font-size:12px;line-height:1.55;color:#65717c;margin:12px 0 0}.warning{color:#995a1b}.plot-card{margin-top:16px}.plot-card canvas{height:330px;background:#fff;border:1px solid #e2e8ed}.results{margin-top:16px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:10px 8px;text-align:left;border-bottom:1px solid #e9edf0}th:nth-child(n+2),td:nth-child(n+2){text-align:right}@media(max-width:780px){main{padding:20px 12px}.grid{grid-template-columns:1fr}.image-card canvas{min-height:250px}.card-head{align-items:flex-start}.results .card-head{flex-direction:column}.results .card-head div{display:flex;gap:6px;flex-wrap:wrap}}
 .loading-table{overflow-x:auto;margin-top:12px}.loading-table th{white-space:nowrap}.loading-table input[type=number]{width:7em;padding:6px;border:1px solid #ccd5dd;border-radius:6px;text-align:right}
@@ -27,43 +27,77 @@ button:disabled{opacity:.5;cursor:default}
 #imageMeta{overflow-wrap:anywhere}
 @media(max-width:600px){.band{flex-wrap:wrap;gap:6px}.band button:first-child{flex-basis:100%}}
 
+.params{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:15px}.params label{font-size:13px;color:#405565}.params input{display:block;width:100%;margin-top:5px;border:1px solid #ccd5dd;border-radius:6px;padding:7px}.loading-table td{white-space:nowrap}#issues{font-weight:600;color:#af4019}.image-card{align-self:start}
+[hidden]{display:none!important}
+.pageTop,.views{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.pageTop{justify-content:space-between;margin:0 0 18px}
+.pageTop h1{font-size:26px;letter-spacing:-.4px;margin:6px 0 0}
+.pageTop .eyebrow{margin:0}
+.views{font-size:13px;color:#526371;gap:6px}
+.views span{margin-right:5px}
+.views button{display:flex;align-items:center;gap:7px;padding:8px 12px}
+.views button:before{content:"";width:10px;height:10px;border:1px solid #85999f;border-radius:3px}
+.views button[aria-pressed=true]{background:#e2f5ef;color:#095f52;border-color:#70b4a7}
+.views button[aria-pressed=true]:before{background:#147a6b;box-shadow:inset 0 0 0 2px white;border-color:#147a6b}
+.views button:hover,button:not(:disabled):hover{border-color:#147a6b}
+#clearRef{margin-left:auto;font-size:13px;color:#126557}
+.controls h2{margin-bottom:16px}
+.guide{margin-top:16px;font-size:13px;color:#536675}
+.guide summary{cursor:pointer;color:#116e60}
+.guide dl{margin-top:6px}
+#refName{overflow-wrap:anywhere;color:#116e60;font-weight:600}
+#summary:empty,.warning:empty{display:none}
+#comparison tr:hover td{background-color:#f2f9f8}
+#imageCanvas{min-height:245px}
+@media(max-width:600px){.pageTop h1{font-size:22px}.views button{padding:7px 9px}#imageCanvas{min-height:180px}}
+
 </style>
 </head>
 <body>
   <main>
-    <header><p class="eyebrow">LOCAL · NO UPLOAD</p><h1>WB 多条带灰度分析</h1><p>每张图片放一排条带，按从左到右相同的样本顺序排列。选择内参后，按泳道计算比值。</p></header>
-    <section class="notice"><strong>逐泳道扣背景</strong>　请在条带上下各留至少 2 行干净背景。点击「查看背景行」检查蓝色区域，避开其他条带和旋转后的空白边角。</section>
+    <header class="pageTop">
+      <div><p class="eyebrow">V2 · 本地分析 · 图片不上传</p><h1>WB 多条带灰度分析</h1></div>
+      <nav aria-label="显示选项" class="views"><span>显示选项</span>
+        <button id="showPlot" aria-pressed="false" aria-controls="plotPanel">泳道定位</button>
+        <button id="showDetails" aria-pressed="false" aria-controls="detailPanel">测量明细</button>
+      </nav>
+    </header>
     <section class="card batch">
-      <div class="card-head"><h2>条带列表</h2><label class="file">＋ 添加图片<input id="fileInput" type="file" multiple accept="image/*,.tif,.tiff,.raw16"></label></div>
+      <div class="card-head"><h2>条带列表</h2><button hidden id="clearRef">取消内参</button><label class="file">＋ 添加图片<input id="fileInput" type="file" multiple accept="image/*,.tif,.tiff,.raw16"></label></div>
       <div id="bands"></div>
       <p id="importStatus" class="warning" role="status"></p>
-      <p class="hint">可多选、拖入或粘贴图片。点击文件名切换，默认分析整张图。若有多余区域，请分别框选，尽量保持裁剪尺寸、像素尺度和曝光条件一致。</p>
+      <p class="hint">可拖入或粘贴多张图片，每张一排条带，样本顺序保持一致。选中内参后显示下次上样量。</p>
     </section>
     <section class="grid">
       <article class="card image-card">
-        <div class="card-head"><h2>1. 图像与 ROI</h2><button id="full">选中整图</button></div>
-        <div class="toolbar"><button id="originalBtn" class="active">原图</button><button id="processedBtn">查看背景行</button><label class="angle-control" title="正数顺时针，负数逆时针"><input id="angleInput" type="number" min="-180" max="180" step="0.1" value="0" />°</label><button id="rotateBtn">应用旋转</button><span id="imageMeta">尚未上传</span></div>
+        <div class="card-head"><h2>图像与测量框</h2><div><button id="reselect">重选范围</button> <button id="full">选中整图</button></div></div>
+        <div class="toolbar"><button id="originalBtn" class="active">原图</button><button id="processedBtn">测量框与背景</button><label class="angle-control" title="正数顺时针，负数逆时针"><input id="angleInput" type="number" min="-180" max="180" step="0.1" value="0" />°</label><button id="rotateBtn">应用旋转</button><span id="imageMeta">尚未上传</span></div>
         <canvas id="imageCanvas" aria-label="WB 图像与 ROI"></canvas>
-        <p class="hint">支持点击、拖拽及 Ctrl + V 粘贴上传。旋转角度正数为顺时针、负数为逆时针；旋转后重新框选 ROI。在图中按住并拖动即可重画 ROI。所有定量使用旋转后的原始像素矩阵。</p>
+        <p id="issues" role="status" class="warning"></p>
+        <div id="boxSettings" hidden>
+          <div class="params"><label>测量框宽 (px)<input type="number" required min="1" step="1" id="boxW"></label><label>测量框高 (px)<input type="number" required min="1" step="1" id="boxH"></label><label>背景间隔 (px)<input type="number" required min="0" step="1" id="gap"></label><label>单侧背景高 (px)<input type="number" required min="1" step="1" id="bg"></label></div>
+          <p class="hint">各泳道共用尺寸，可单独拖动。分析时优先移位，必要时统一调整框高和背景高度。请复核橙框是否覆盖条带、蓝区是否干净。红框表示无法安全取样，请检查明细。修改参数后按 Enter 更新。</p>
+        </div>
+        <p class="hint">拖动框选一排条带。分析后可单独拖动橙框，蓝区应避开条带和膜边缘。旋转或重选会清除本图定位。</p>
       </article>
       <article class="card controls">
-        <h2>2. 分析</h2><label>泳道数量<input id="laneCount" type="number" min="1" max="100" value="6" /></label><label>条带极性<select id="polarity"><option value="dark">浅底深色条带</option><option value="bright">深底亮色条带</option></select></label>
+        <h2>分析设置</h2><label>泳道数量<input id="laneCount" type="number" min="1" max="100" value="6" /></label><label>条带极性<select id="polarity"><option value="dark">浅底深色条带</option><option value="bright">深底亮色条带</option></select></label>
         <button id="analyzeBtn" class="primary">分析当前图片</button><button class="primary" id="all">分析全部图片</button><p class="warning" id="feedback" role="status"></p>
-        <dl><dt>定量位深</dt><dd>单通道无符号 TIFF 保留 8 / 16 位，普通浏览器图片按 8 位灰度读取。</dd><dt>选区高度至少 5 px</dt><dd>上、下各 2 行取背景均值，中间各行计算条带信号。</dd></dl>
-        <p class="warning">选择与图像显示一致的极性。所有图片使用同一极性，混合位深时暂停计算跨位深比值。</p>
+        <details class="guide"><summary>测量说明</summary><dl><dt>定量位深</dt><dd>单通道无符号 TIFF 保留 8 / 16 位，普通浏览器图片按 8 位灰度读取。</dd><dt>搜索区高度至少 5 px</dt><dd>自动定位后，请确认每个橙框完整覆盖条带，上下背景均为空白。分析全部图片会保留已调整的框。</dd></dl>
+        <p class="warning">选择与图像显示一致的极性。所有图片使用同一极性，混合位深时暂停计算跨位深比值。</p></details>
       </article>
     </section>
-    <section class="card plot-card"><div class="card-head"><h2>3. Plot Lanes</h2><span id="plotStatus">上传并框选图像后开始</span></div><canvas id="plotCanvas" aria-label="Gel profile"></canvas><p class="hint">拖动橙色分隔线可实时更新校正积分灰度和比值。蓝色短线为每个泳道的中心。</p></section>
+    <section class="card plot-card" id="plotPanel" hidden><div class="card-head"><h2>泳道定位</h2><span id="plotStatus">上传并框选图像后开始</span></div><canvas id="plotCanvas" aria-label="Gel profile"></canvas><p class="hint">曲线表示搜索区各列的平均灰度（暗带取负），短线标记测量框中心。曲线仅辅助定位，结果按橙框和蓝色背景计算。</p></section>
     <section class="card results">
-      <div class="card-head"><h2>4. 灰度与内参比值</h2><div><button id="ratios">复制比值</button> <button id="matrix">复制完整表格</button> <button id="export">导出汇总 CSV</button></div></div>
+      <div class="card-head"><h2 id="summaryTitle">校正积分灰度</h2><div><button id="ratios">复制比值</button> <button id="matrix">复制完整表格</button> <button id="export">导出汇总 CSV</button></div></div>
       <p id="summary" role="status"></p>
       <div class="loading-table"><table id="comparison"></table></div>
-      <p class="hint">浅底深色条带的校正积分灰度 =（背景均值 − 信号区均值）× 信号区像素数。亮色条带交换相减顺序。比值 = 目标校正积分灰度 ÷ 同泳道内参校正积分灰度。任一值 ≤ 0 或缺少有效数据时，比值显示 —。</p>
+      <details class="guide"><summary>计算方法</summary><p class="hint">浅底深色条带的校正积分灰度 =（背景均值 − 信号区均值）× 信号区像素数。亮色条带交换相减顺序。比值 = 目标校正积分灰度 ÷ 同泳道内参校正积分灰度。任一值 ≤ 0 或缺少有效数据时，比值显示 —。</p></details>
     </section>
-    <section class="card results"><div class="card-head"><h2>5. 当前图测量明细</h2><div><button id="copyValuesBtn">复制数值</button><button id="copyTableBtn">复制表格</button><button id="csvBtn">导出 CSV</button></div></div><table><thead><tr><th>泳道</th><th>校正积分灰度</th><th>背景均值</th><th>信号区均值</th></tr></thead><tbody id="resultsBody"><tr><td colspan="4">尚无结果</td></tr></tbody></table></section>
-    <section class="card results">
-      <h2>6. 下次上样量</h2>
-      <p class="hint">多图时使用指定内参。选择基准泳道后，下次体积 = 本次体积 × 基准内参积分灰度 ÷ 本泳道内参积分灰度。积分灰度自动扣除背景。</p>
+    <section class="card results" id="detailPanel" hidden><div class="card-head"><h2>当前图测量明细</h2><div><button id="copyValuesBtn">复制数值</button><button id="copyTableBtn">复制表格</button><button id="csvBtn">导出 CSV</button></div></div><div class="loading-table"><table><thead><tr id="detailHead"></tr></thead><tbody id="resultsBody"></tbody></table></div><p class="hint">X、Y 为测量框左上角坐标，从 0 开始。端点像素指暗带达到 0 或亮带达到位深上限的像素，需核实曝光。非正值保留，不用于比值和上样量。</p></section>
+    <section class="card results" id="loadingPanel" hidden>
+      <h2>下次上样量</h2><p id="refName" class="hint"></p>
+      <p class="hint">选择基准泳道后，下次体积 = 本次体积 × 基准内参积分灰度 ÷ 本泳道内参积分灰度。积分灰度自动扣除背景。</p>
       <div class="loading-controls">
         <label><input id="sameVolume" type="checkbox" checked> 各泳道本次体积相同</label>
         <label id="commonVolumeLabel">每泳道本次体积 (µL) <input id="commonVolume" type="number" min="0" step="any" placeholder="输入体积"></label>
@@ -1987,6 +2021,138 @@ function measureLanes(columns, dividers) {
   });
 }
 
+// Coordinates are integer pixels, origin top left. Bounds are half-open.
+// Translate the whole sampling window. Never trim a background strip or
+// change the common area to force an edge lane to return a number.
+function fitBox(q,w,h,gap,bg) {
+  const margin=gap+bg;
+  const x=Math.max(0,Math.min(w-q.w,q.x));
+  const y=Math.max(margin,Math.min(h-margin-q.h,q.y));
+  q.shift='';
+  q.blocked=false;
+  if(q.w>w||q.h+2*margin>h)return q;
+  if(q.band && ((y>q.band.top||y+q.h<q.band.bottom) ||
+                (x!==q.x && (x>q.band.left||x+q.w<q.band.right)))){
+    q.blocked=true;
+    return q;
+  }
+  if(x===q.x&&y===q.y)return q;
+  const moves=[];
+  if(x!==q.x)moves.push((x>q.x?'右':'左')+Math.abs(x-q.x));
+  if(y!==q.y)moves.push((y>q.y?'下':'上')+Math.abs(y-q.y));
+  q.shift='已自动移位（'+moves.join('、')+' px）';
+  q.x=x;q.y=y;
+  return q;
+}
+
+function findBoxes(b,n,bright) {
+  const {roi:r,raw,w,valid}=b;
+  const sign=bright?1:-1;
+  const profile=new Float64Array(r.w);
+  const lanes=[];
+  // Detect within evenly spaced search windows. Thresholds only locate boxes.
+  for(let i=0;i<n;i++){
+    const left=Math.round(i*r.w/n), right=Math.round((i+1)*r.w/n);
+    const rows=new Float64Array(r.h);
+    for(let y=0;y<r.h;y++){
+      let count=0;
+      for(let x=left;x<right;x++){
+        const k=(r.y+y)*w+r.x+x;
+        if(valid&&!valid[k])continue;
+        profile[x]+=sign*raw[k]/r.h;
+        rows[y]+=sign*raw[k]; count++;
+      }
+      rows[y]=count?rows[y]/count:NaN;
+    }
+    const segment=values=>{
+      const sorted=Array.from(values).filter(Number.isFinite).sort((a,b)=>a-b);
+      const base=sorted[Math.floor(sorted.length*.15)], peak=sorted.at(-1);
+      if(!(peak>base))return {center:values.length/2,size:0};
+      const level=base+.24*(peak-base);
+      let a=values.indexOf(peak), z=a;
+      while(a>0&&values[a-1]>level)a--;
+      while(z+1<values.length&&values[z+1]>level)z++;
+      return {center:(a+z+1)/2,size:z-a+1};
+    };
+    const v=segment(rows);
+    const cols=new Float64Array(right-left);
+    for(let y=Math.floor(v.center-v.size/2);y<Math.ceil(v.center+v.size/2);y++)
+      for(let x=left;x<right;x++) {
+        const k=(r.y+y)*w+r.x+x;
+        if(!valid||valid[k])cols[x-left]+=sign*raw[k];
+      }
+    const u=segment(cols);
+    lanes.push({left,right,cx:r.x+left+u.center,cy:r.y+v.center,size:v.size,span:u.size});
+  }
+  const width=Math.max(1,Math.floor(r.w/n*.90));
+  const gap=r.h>=9?1:0, bg=Math.min(3,Math.max(1,Math.floor(r.h/8)));
+  const minHeight=Math.max(1,...lanes.map(l=>l.size));
+  const height=Math.min(r.h-2*(bg+gap),Math.max(1,...lanes.map(l=>Math.ceil(l.size*1.35))));
+  const layout=(h,rows)=>lanes.map(l=>fitBox({
+    x:r.x+Math.max(l.left,Math.min(l.right-width,Math.round(l.cx-r.x-width/2))),
+    y:Math.round(l.cy-h/2),w:width,h,
+    anchorY:l.cy,
+    band:l.size?{top:l.cy-l.size/2,bottom:l.cy+l.size/2,
+                 left:l.cx-l.span/2,right:l.cx+l.span/2}:null
+  },w,b.h,gap,rows));
+  // Prefer translation. If a band abuts the margin, reducing the box alone
+  // cannot create background beyond that band. Keep a common sampling rule.
+  let boxes=layout(height,bg), chosen=bg;
+  const failures=qs=>qs.filter(q=>q.blocked).length;
+  let missing=failures(boxes);
+  for(let rows=bg;missing && rows>=1;rows--){
+    const margin=gap+rows;
+    const centered=Math.floor(2*Math.min(...lanes.map(l=>Math.min(l.cy,b.h-l.cy)-margin)));
+    const h=Math.max(minHeight,Math.min(height,centered));
+    if(h+2*margin>b.h)continue;
+    const candidate=layout(h,rows);
+    const count=failures(candidate);
+    if(count<missing){
+      boxes=candidate; chosen=rows; missing=count;
+    }
+  }
+  const changes=[];
+  if(boxes[0].h!==height)changes.push('框高 '+height+' → '+boxes[0].h+' px');
+  if(chosen!==bg)changes.push('单侧背景 '+bg+' → '+chosen+' px');
+  const adaptation=changes.length?'已统一调整'+changes.join('，')+'，请检查蓝区是否干净':'';
+  return {boxes,profile,gap,bg:chosen,bright,adaptation};
+}
+
+function measureBoxes(b) {
+  const {raw,w,h,valid,boxes,gap,bg,bright}=b;
+  if(!Number.isInteger(gap)||gap<0||!Number.isInteger(bg)||bg<1)throw Error('无效背景参数');
+  return boxes.map(({x,y,w:width,h:height},i)=>{
+    const top=y-gap-bg,bottom=y+height+gap;
+    const fail=issue=>({net:null,issue});
+    if(boxes[i].blocked)return fail('框或背景空间不足，继续测量会截断条带');
+    if(![x,y,width,height].every(Number.isInteger)||width<1||height<1||
+       x<0||x+width>w||top<0||bottom+bg>h)return fail('框或背景越界');
+    if((i&&boxes[i-1].x+width>x)||(i+1<boxes.length&&x+width>boxes[i+1].x))
+      return fail('泳道交叠或错序');
+    const extreme=bright?2**b.bits-1:0;
+    let limit=0;
+    function sum(start,count,signal=false){
+      let s=0;
+      for(let row=start;row<start+count;row++){
+        const end=row*w+x+width;
+        for(let k=end-width;k<end;k++){
+          if(valid&&!valid[k])return NaN;
+          if(signal&&raw[k]===extreme)limit++;
+          s+=raw[k];
+        }
+      }
+      return s;
+    }
+    const upper=sum(top,bg), lower=sum(bottom,bg), total=sum(y,height,true);
+    if(!Number.isFinite(upper+lower+total))return fail('覆盖旋转空白');
+    const area=width*height, count=width*bg;
+    const background=(upper+lower)/(2*count);
+    const net=(bright?1:-1)*(total-(upper+lower)*height/(2*bg));
+    return {net,background,mean:total/area,upper:upper/count,lower:lower/count,limit,
+      issue:[boxes[i].shift,net<=0?'非正值':'',limit?'信号达端点':''].filter(Boolean).join('、')};
+  });
+}
+
 /** Rotate an 8-bit or 16-bit image around its center without cropping.
  * Positive degrees rotate clockwise. Nearest-neighbor sampling avoids creating
  * interpolated gray values; uncovered pixels use a separate validity mask.
@@ -2015,18 +2181,81 @@ function rotateGray8(src,w,h,degrees){
 
 const $=id=>document.getElementById(id), imageCanvas=$('imageCanvas'), plotCanvas=$('plotCanvas'), ictx=imageCanvas.getContext('2d'), pctx=plotCanvas.getContext('2d');
 const loading = { volumes: [], reference: 0, roi: null, profile: null, signals: [] };
-function fitCanvas(c,w,h,maxH=560){const cssW=c.clientWidth||800,scale=Math.min(cssW/w,maxH/h,1);c.width=Math.round(w*scale);c.height=Math.round(h*scale);return scale;}
+
 function canvasDisplayMetrics(){const rect=imageCanvas.getBoundingClientRect(),intrinsicW=imageCanvas.width||1,intrinsicH=imageCanvas.height||1,fit=Math.min(rect.width/intrinsicW,rect.height/intrinsicH),width=intrinsicW*fit,height=intrinsicH*fit;return{rect,left:rect.left+(rect.width-width)/2,top:rect.top+(rect.height-height)/2,width,height,canvasToCss:fit};}
-function drawImage(){if(!state.raw)return;const scale=fitCanvas(imageCanvas,state.w,state.h);const pix=state.preview;const id=ictx.createImageData(state.w,state.h);for(let i=0;i<pix.length;i++){id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=pix[i];id.data[i*4+3]=255;}const off=document.createElement('canvas');off.width=state.w;off.height=state.h;off.getContext('2d').putImageData(id,0,0);ictx.drawImage(off,0,0,imageCanvas.width,imageCanvas.height);if(state.roi){const r=state.roi,m=canvasDisplayMetrics(),cssToCanvas=m.canvasToCss?1/m.canvasToCss:1,handleRadius=Math.max(4,6*cssToCanvas);if(state.view==='processed' && r.h>=5){
-  ictx.fillStyle='rgba(0,155,255,0.55)';
-  for(const row of [r.y,r.y+r.h-2]) ictx.fillRect(r.x*scale,row*scale,r.w*scale,2*scale);
+function drawImage(){
+  if(!state.raw)return;
+  const {w,h,preview,boxes,roi:r,gap,bg}=state;
+  if(state.cached!==preview){
+    const off=document.createElement('canvas');off.width=w;off.height=h;
+    const ctx=off.getContext('2d'), pixels=ctx.createImageData(w,h);
+    for(let i=0;i<preview.length;i++){
+      pixels.data.fill(preview[i],4*i,4*i+3);
+      pixels.data[4*i+3]=255;
+    }
+    ctx.putImageData(pixels,0,0);
+    state.cached=preview;state.off=off;
+  }
+  const scale=Math.min(2000/w,1200/h,12);
+  imageCanvas.width=Math.max(1,Math.round(w*scale));
+  imageCanvas.height=Math.max(1,Math.round(h*scale));
+  ictx.drawImage(state.off,0,0,imageCanvas.width,imageCanvas.height);
+  const unit=canvasDisplayMetrics().canvasToCss*scale;
+  ictx.scale(imageCanvas.width/w,imageCanvas.height/h);
+  ictx.lineWidth=1.8/unit;
+  if(boxes){
+    if(state.view==='original')return;
+    boxes.forEach(({x,y,w,h},i)=>{
+      ictx.fillStyle='rgba(0,137,236,.36)';
+      for(const v of [y-gap-bg,y+h+gap])ictx.fillRect(x,v,w,bg);
+      ictx.strokeStyle=state.details[i].net===null?'#e22948':'#ff9c10';
+      ictx.strokeRect(x,y,w,h);
+    });
+    return;
+  }
+  ictx.strokeStyle='#f8ad32';ictx.strokeRect(r.x,r.y,r.w,r.h);
+  for(const x of [r.x,r.x+r.w])for(const y of [r.y,r.y+r.h]){
+    ictx.beginPath();ictx.arc(x,y,5/unit,0,2*Math.PI);ictx.fillStyle='white';ictx.fill();ictx.stroke();
+  }
 }
-ictx.strokeStyle='#f8ad32';ictx.lineWidth=Math.max(1,1.5*cssToCanvas);ictx.strokeRect(Math.round(r.x*scale)+.5,Math.round(r.y*scale)+.5,Math.round(r.w*scale),Math.round(r.h*scale));for(const [x,y] of [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]]){ictx.beginPath();ictx.arc(x*scale,y*scale,handleRadius,0,Math.PI*2);ictx.fillStyle='#fff';ictx.fill();ictx.strokeStyle='#f08a24';ictx.lineWidth=Math.max(2,2*cssToCanvas);ictx.stroke();}}}
 function plotDims(){return {w:plotCanvas.width,h:plotCanvas.height,pad:34,base:plotCanvas.height-28,top:18};}
-function drawPlot(){const c=plotCanvas,p=state.profile;if(!p){c.width=Math.max(500,c.clientWidth||500);c.height=330;pctx.clearRect(0,0,c.width,c.height);return;}c.width=Math.max(500,c.clientWidth||500);c.height=330;const d=plotDims(),min=Math.min(...p),max=Math.max(...p),ys=max===min?1:(d.base-d.top)/(max-min),xs=(d.w-d.pad*2)/(p.length-1);pctx.clearRect(0,0,d.w,d.h);pctx.strokeStyle='#77838e';pctx.beginPath();pctx.moveTo(d.pad,d.base);pctx.lineTo(d.w-d.pad,d.base);pctx.stroke();pctx.strokeStyle='#174e6a';pctx.lineWidth=2;pctx.beginPath();p.forEach((v,i)=>{const x=d.pad+i*xs,y=d.base-(v-min)*ys;i?pctx.lineTo(x,y):pctx.moveTo(x,y)});pctx.stroke();state.dividers.forEach((v,i)=>{const x=d.pad+v*xs;pctx.strokeStyle=i===0||i===state.dividers.length-1?'#b7c0c8':'#e98127';pctx.lineWidth=2;pctx.beginPath();pctx.moveTo(x,d.base);pctx.lineTo(x,d.top);pctx.stroke()});state.centers.forEach((v,i)=>{pctx.fillStyle='#174e6a';pctx.fillRect(d.pad+v*xs-2,d.base+7,4,7);pctx.fillText(`L${i+1}`,d.pad+v*xs-8,d.h-7)});$('plotStatus').textContent=`ROI x=${state.roi.x}, y=${state.roi.y}, ${state.roi.w} × ${state.roi.h}px · ${state.centers.length} lanes`;}
-function updateMeasurements(b) {
-  b.details = measureLanes(b.columns,b.dividers);
-  b.values = b.details.map(row=>row.net);
+function drawPlot(){if($('plotPanel').hidden)return;const c=plotCanvas,p=state.profile;if(!p){c.width=Math.max(500,c.clientWidth||500);c.height=330;pctx.clearRect(0,0,c.width,c.height);return;}c.width=Math.max(500,c.clientWidth||500);c.height=330;const d=plotDims(),min=Math.min(...p),max=Math.max(...p),ys=max===min?1:(d.base-d.top)/(max-min),xs=(d.w-d.pad*2)/(p.length-1);pctx.clearRect(0,0,d.w,d.h);pctx.strokeStyle='#77838e';pctx.beginPath();pctx.moveTo(d.pad,d.base);pctx.lineTo(d.w-d.pad,d.base);pctx.stroke();pctx.strokeStyle='#174e6a';pctx.lineWidth=2;pctx.beginPath();p.forEach((v,i)=>{const x=d.pad+i*xs,y=d.base-(v-min)*ys;i?pctx.lineTo(x,y):pctx.moveTo(x,y)});pctx.stroke();state.boxes.forEach((box,i)=>{
+    const x=d.pad+(box.x-state.roi.x+box.w/2-.5)*xs;
+    pctx.fillRect(x-2,d.base+7,4,7);pctx.fillText('L'+(i+1),x-7,d.h-7);
+  });
+  $('plotStatus').textContent='搜索区 '+state.roi.w+' × '+state.roi.h+' px · '+state.boxes.length+' 道';
+}
+function updateMeasurements(b){
+  b.details=measureBoxes(b);
+  b.values=b.details.map(row=>row.net);
+}
+function adjustBoxes(){
+  const b=state;
+  if(!b.boxes)return;
+  const inputs=['boxW','boxH','gap','bg'].map($);
+  if(inputs.some(el=>!el.reportValidity())){syncBoxes();return;}
+  const [w,h,gap,bg]=inputs.map(el=>Number(el.value));
+  if(w*b.boxes.length>b.w||h+2*(gap+bg)>b.h){
+    $('feedback').textContent='框和背景超过图像尺寸，请减小参数。';syncBoxes();return;
+  }
+  b.boxes.forEach(q=>{
+    q.anchorX??=q.x+q.w/2;q.anchorY??=q.y+q.h/2;
+    q.x=Math.round(q.anchorX-w/2);q.y=Math.round(q.anchorY-h/2);q.w=w;q.h=h;
+    fitBox(q,b.w,b.h,gap,bg);
+  });
+  Object.assign(b,{gap,bg,adaptation:'',view:'processed'});
+  $('feedback').textContent='';refresh();
+}
+function syncBoxes(){
+  $('boxSettings').hidden=!state.boxes;
+  if(!state.boxes)return;
+  const q=state.boxes[0];
+  for(const [key,value] of Object.entries({boxW:q.w,boxH:q.h,gap:state.gap,bg:state.bg}))$(key).value=value;
+}
+for(const id of ['boxW','boxH','gap','bg'])$(id).onchange=adjustBoxes;
+$('reselect').onclick=()=>{invalidate(state);refresh();};
+function boxIndex(p){
+  return state.boxes?.findIndex(q=>p.x>=q.x&&p.x<q.x+q.w&&p.y>=q.y-state.gap-state.bg&&p.y<q.y+q.h+state.gap+state.bg)??-1;
 }
 function updateLoadingAmounts() {
   if (!loading.profile) return;
@@ -2097,14 +2326,37 @@ function roiHandleAt(p,r){
   return nearest;
 }
 function roiCursor(handle){return handle==='nw'||handle==='se'?'nwse-resize':handle?'nesw-resize':'crosshair';}
-function finishImageDrag(e){if(state.drag?.type==='resize'||state.drag?.type==='new')state.drag=null;if(e?.pointerId!==undefined&&imageCanvas.hasPointerCapture(e.pointerId))imageCanvas.releasePointerCapture(e.pointerId);imageCanvas.style.cursor='crosshair';}
-imageCanvas.addEventListener('pointerdown',e=>{if(!state.raw)return;e.preventDefault();const p=imagePoint(e),r=state.roi,handle=r&&roiHandleAt(p,r);if(!p.inside&&!handle)return;state.drag=handle?{type:'resize',handle,start:p,roi:{...r}}:{type:'new',start:p};imageCanvas.style.cursor=roiCursor(handle);imageCanvas.setPointerCapture(e.pointerId);});
-imageCanvas.addEventListener('pointermove',e=>{const raw=imagePoint(e),d=state.drag;if(!d){const h=state.roi&&roiHandleAt(raw,state.roi);imageCanvas.style.cursor=roiCursor(h);return;}const p={x:Math.max(0,Math.min(state.w,raw.x)),y:Math.max(0,Math.min(state.h,raw.y))};if(d.type==='new')state.roi={x:Math.min(d.start.x,p.x),y:Math.min(d.start.y,p.y),w:Math.abs(p.x-d.start.x),h:Math.abs(p.y-d.start.y)};if(d.type==='resize'){let left=d.roi.x,top=d.roi.y,right=d.roi.x+d.roi.w,bottom=d.roi.y+d.roi.h;if(d.handle.includes('w'))left=Math.max(0,Math.min(right-2,p.x));if(d.handle.includes('e'))right=Math.min(state.w,Math.max(left+2,p.x));if(d.handle.includes('n'))top=Math.max(0,Math.min(bottom-2,p.y));if(d.handle.includes('s'))bottom=Math.min(state.h,Math.max(top+2,p.y));state.roi={x:left,y:top,w:right-left,h:bottom-top};}if(state.profile){invalidate(state);refresh()}else drawImage();});
+function finishImageDrag(e){state.drag=null;if(e?.pointerId!==undefined&&imageCanvas.hasPointerCapture(e.pointerId))imageCanvas.releasePointerCapture(e.pointerId);imageCanvas.style.cursor='crosshair';}
+imageCanvas.addEventListener('pointerdown',e=>{if(!state.raw)return;e.preventDefault();
+if(state.boxes){
+  if(state.view==='original')return;
+  const start=imagePoint(e),i=boxIndex(start);
+  if(i<0)return;
+  state.drag={type:'box',i,start,...state.boxes[i]};
+  imageCanvas.setPointerCapture(e.pointerId);return;
+}
+const p=imagePoint(e),r=state.roi,handle=r&&roiHandleAt(p,r);if(!p.inside&&!handle)return;state.drag=handle?{type:'resize',handle,start:p,roi:{...r}}:{type:'new',start:p};imageCanvas.style.cursor=roiCursor(handle);imageCanvas.setPointerCapture(e.pointerId);});
+imageCanvas.addEventListener('pointermove',e=>{const raw=imagePoint(e),d=state.drag;
+if(state.boxes){
+  imageCanvas.style.cursor=state.view!=='original'&&boxIndex(raw)>=0?'move':'default';
+  if(d?.type!=='box')return;
+  const q=state.boxes[d.i];
+  if(d.blocked){
+    $('feedback').textContent='移位会截断识别出的条带，请缩小背景间隔或背景高度，或使用留白更多的原图。';
+    return;
+  }
+  q.x=Math.max(0,Math.min(state.w-q.w,d.x+Math.round(raw.x-d.start.x)));
+  const margin=state.bg+state.gap;
+  q.y=Math.max(margin,Math.min(state.h-q.h-margin,d.y+Math.round(raw.y-d.start.y)));
+  q.shift='';q.blocked=false;q.band=null;
+  delete q.anchorX;delete q.anchorY;
+  refresh();return;
+}
+if(!d){const h=state.roi&&roiHandleAt(raw,state.roi);imageCanvas.style.cursor=roiCursor(h);return;}const p={x:Math.max(0,Math.min(state.w,raw.x)),y:Math.max(0,Math.min(state.h,raw.y))};if(d.type==='new')state.roi={x:Math.min(d.start.x,p.x),y:Math.min(d.start.y,p.y),w:Math.abs(p.x-d.start.x),h:Math.abs(p.y-d.start.y)};if(d.type==='resize'){let left=d.roi.x,top=d.roi.y,right=d.roi.x+d.roi.w,bottom=d.roi.y+d.roi.h;if(d.handle.includes('w'))left=Math.max(0,Math.min(right-2,p.x));if(d.handle.includes('e'))right=Math.min(state.w,Math.max(left+2,p.x));if(d.handle.includes('n'))top=Math.max(0,Math.min(bottom-2,p.y));if(d.handle.includes('s'))bottom=Math.min(state.h,Math.max(top+2,p.y));state.roi={x:left,y:top,w:right-left,h:bottom-top};}if(state.profile){invalidate(state);refresh()}else drawImage();});
 imageCanvas.addEventListener('pointerup',finishImageDrag);
 imageCanvas.addEventListener('pointercancel',finishImageDrag);
 imageCanvas.addEventListener('lostpointercapture',finishImageDrag);
-$('analyzeBtn').addEventListener('click',analyze);plotCanvas.addEventListener('pointerdown',e=>{if(!state.dividers)return;const r=plotCanvas.getBoundingClientRect(),x=(e.clientX-r.left)*plotCanvas.width/r.width,d=plotDims(),idx=state.dividers.slice(1,-1).findIndex(v=>Math.abs(d.pad+v*(d.w-d.pad*2)/(state.profile.length-1)-x)<12);if(idx>=0)state.drag={type:'divider',idx:idx+1};});plotCanvas.addEventListener('pointermove',e=>{if(!state.drag||state.drag.type!=='divider')return;const r=plotCanvas.getBoundingClientRect(),x=(e.clientX-r.left)*plotCanvas.width/r.width,d=plotDims(),i=state.drag.idx,v=Math.round((x-d.pad)*(state.profile.length-1)/(d.w-d.pad*2));state.dividers[i]=Math.max(state.dividers[i-1]+1,Math.min(state.dividers[i+1]-1,v));drawPlot();renderResults()});plotCanvas.addEventListener('pointerup',()=>state.drag=null);
-
+$('analyzeBtn').onclick=()=>analyze(false);
 const bands = [];
 let state = {}, reference = null, serial = 0;
 const entire = b => ({x:0,y:0,w:b.w,h:b.h});
@@ -2235,7 +2487,7 @@ function renderBands() {
   }));
 }
 function invalidate(b) {
-  b.details=b.columns=b.profile=b.centers=b.dividers=b.values=null;
+  b.details=b.boxes=b.profile=b.values=null; b.drag=null;b.adaptation='';
 }
 function resetRegion() {
   if(!state.raw) return;
@@ -2263,22 +2515,23 @@ function analyze(all=false) {
   if(!Number.isInteger(n)||n<1||n>100) return alert('泳道数应为 1 至 100 的整数。');
   const skipped=[];
   for(const b of all===true ? bands : [state]) {
-    if(b.profile && all===true) continue; // preserve manual dividers
+    if(b.profile) continue; // keep manual positions
     const roi=normaliseRoi(b.roi,b.w,b.h);
     if(roi.w<2*n || roi.h<5) {skipped.push(b.name); continue;}
     b.roi=roi;
-    b.columns=laneColumns(b.raw,b.w,roi,$('polarity').value==='bright',b.valid);
-    b.profile=b.columns.curve;
-    const a=autoDividers(b.profile,n);
-    b.centers=a.centers;
-    b.dividers=a.dividers;
+    Object.assign(b,findBoxes(b,n,$('polarity').value==='bright'),{view:'processed'});
     updateMeasurements(b);
   }
-  $('feedback').textContent=skipped.length ? '选区高度至少 5 px，宽度至少为泳道数的 2 倍，请重新框选：'+skipped.join('、') : '请逐图检查泳道分隔线。';
+  $('feedback').textContent=skipped.length ? '选区高度至少 5 px，宽度至少为泳道数的 2 倍，请重新框选：'+skipped.join('、') : '请核对橙框与蓝色背景。重定位请先点「重选范围」。';
   refresh();
 }
 $('all').onclick=()=>analyze(true);
 function refresh() {
+  syncBoxes();
+  if(state.boxes)updateMeasurements(state);
+  $('analyzeBtn').disabled=!!state.boxes;
+  $('reselect').disabled=!state.boxes;
+  $('processedBtn').disabled=!state.boxes;
   if(state.raw) drawImage(); else imageCanvas.width=300;
   $('imageMeta').textContent=state.raw ? state.name+' · '+state.bits+' 位'+(state.bits===16?'（预览自动拉伸）':'')+' · '+state.w+' × '+state.h+' px' : '尚未添加图片';
   $('originalBtn').classList.toggle('active',state.view!=='processed');
@@ -2291,13 +2544,20 @@ function refresh() {
 
 let tableRows=[], ratioRows=[];
 function renderResults() {
-  if(state.profile) updateMeasurements(state);
+
   renderBands();
   const rs=state.details || [];
   $('resultsBody').innerHTML=detailRows().slice(1).map(row=>
     '<tr>'+row.map(value=>'<td>'+value+'</td>').join('')+'</tr>'
   ).join('') || '<tr><td colspan="4">尚无结果</td></tr>';
-  const control=reference || (bands.length===1 ? state : null);
+  $('issues').textContent=[state.adaptation,state.bg===1&&rs.length?'单侧背景仅 1 行，建议使用留白更多的原图':'',
+    ...rs.map((r,i)=>r.issue?'L'+(i+1)+' '+r.issue:'')].filter(Boolean).join(' · ');
+  const control=reference;
+  $('loadingPanel').hidden=!control;
+  $('clearRef').hidden=!control;
+  $('refName').textContent=control?'内参 · '+control.name:'';
+  $('summaryTitle').textContent=control && bands.length>1?'灰度与内参比值':'校正积分灰度';
+  $('ratios').hidden=!control || bands.length<2;
   loading.profile=control?.profile;
   loading.signals=control?.values || [];
   renderLoading();
@@ -2323,19 +2583,20 @@ function renderResults() {
     cells.forEach((value,j)=>{
       const cell=document.createElement(i?'td':'th');
       if(j>bands.length) cell.className='ratio';
-      cell.textContent=value;
+      cell.textContent=typeof value==="number"?Number(value.toFixed(4)):value;
       row.append(cell);
     });
   });
   const messages=[];
-  if(!reference) messages.push('请在条带列表中选择内参');
-  else messages.push('内参为 '+reference.name);
-  if(bands.length<2) messages.push('至少需要两张图才能计算比值');
+  if(bands.some(b=>b.details?.some(r=>r.limit))) messages.push('有像素达到信号端点，请确认曝光在线性范围内');
+  if(reference) messages.push('内参为 '+reference.name);
+  else if(bands.length>1) messages.push('在条带列表中选择内参可计算比值');
+  if(!bands.length) messages.push('添加图片并分析后，灰度结果会显示在这里');
   if(pending) messages.push(pending+' 张图待分析');
-  if(bands.some(b=>b.values?.includes(null))) messages.push('部分泳道覆盖旋转空白，请重新框选');
-  if(bands.some(b=>b.values?.some(v=>v!==null && v<=0))) messages.push('部分校正值 ≤ 0，请检查极性和背景行');
+  if(bands.some(b=>b.values?.includes(null))) messages.push('部分测量框无效，请在顶部打开「测量明细」查看原因');
+  if(bands.some(b=>b.values?.some(v=>v!==null && v<=0))) messages.push('部分校正值 ≤ 0，请检查极性和背景区');
   if(new Set(bands.map(b=>b.bits)).size>1) messages.push('位深不同的图片无法直接计算比值');
-  if(new Set(bands.filter(b=>b.values).map(b=>b.roi.w+'x'+b.roi.h)).size>1) messages.push('选区尺寸不同，请检查积分范围是否可比');
+  if(new Set(bands.filter(b=>b.values).map(b=>b.boxes[0].w+'x'+b.boxes[0].h)).size>1) messages.push('选区尺寸不同，请检查积分范围是否可比');
   $('summary').textContent=messages.join('。');
   $('ratios').disabled=!targets.length || !!pending;
   $('matrix').disabled=$('export').disabled=!n || !!pending;
@@ -2360,20 +2621,37 @@ function saveRows(rows,name) {
   a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
   a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-function detailRows() {
-  return [['泳道','校正积分灰度','背景均值','信号区均值'],...(state.details||[]).map((r,i)=>[
-    i+1,r.net??'—',r.background?.toFixed(4)??'—',r.mean?.toFixed(4)??'—'
-  ])];
+function detailRows(){
+  const f=v=>v==null?'—':Number(v.toFixed(5));
+  return [['泳道','校正积分灰度','背景均值','信号均值','上背景','下背景','X','Y','宽','高','面积','间隔','背景高','端点像素','状态','位深','极性','旋转角度'],
+    ...(state.details||[]).map((r,i)=>{
+      const q=state.boxes[i];
+      return [i+1,r.net??'—',f(r.background),f(r.mean),f(r.upper),f(r.lower),q.x,q.y,q.w,q.h,q.w*q.h,state.gap,state.bg,r.limit??'—',r.issue||'正常',state.bits,state.bright?'亮带':'暗带',state.rotation];
+    })];
 }
+$('detailHead').innerHTML=detailRows()[0].map(v=>'<th>'+v+'</th>').join('');
 $('ratios').onclick=e=>copyRows(ratioRows,e.currentTarget);
 $('matrix').onclick=e=>copyRows(tableRows,e.currentTarget);
 $('export').onclick=()=>saveRows(tableRows,'WB-多条带灰度与比值');
 $('copyValuesBtn').onclick=e=>copyRows(detailRows().slice(1).map(r=>[r[1]]),e.currentTarget);
 $('copyTableBtn').onclick=e=>copyRows(detailRows(),e.currentTarget);
 $('csvBtn').onclick=()=>saveRows(detailRows(),'wb-corrected-gray');
+for(const id of ['showPlot','showDetails']){
+  const button=$(id), panel=$(button.getAttribute('aria-controls'));
+  button.onclick=()=>{
+    panel.hidden=!panel.hidden;
+    button.setAttribute('aria-pressed',String(!panel.hidden));
+    if(!panel.hidden && id==='showPlot')drawPlot();
+  };
+}
+$('clearRef').onclick=()=>{reference=null;renderResults();};
 window.addEventListener('resize',()=>{drawImage();drawPlot()});
 refresh();
+$('boxSettings').addEventListener('keydown',e=>{
+  if(e.key==='Enter' && e.target.tagName==='INPUT')e.target.blur();
+});
 
 </script>
 </body>
 </html>
+
