@@ -1,19 +1,83 @@
-import {grayFromRgba,normaliseRoi,autoDividers,laneColumns,measureLanes} from './gel/analysis.js';
+import {grayFromRgba,normaliseRoi} from './gel/analysis.js';
+import {findBoxes,measureBoxes,fitBox} from './gel/boxes.js';
 import {rotateGray8} from './image/rotate.js';
 const $=id=>document.getElementById(id), imageCanvas=$('imageCanvas'), plotCanvas=$('plotCanvas'), ictx=imageCanvas.getContext('2d'), pctx=plotCanvas.getContext('2d');
 const loading = { volumes: [], reference: 0, roi: null, profile: null, signals: [] };
-function fitCanvas(c,w,h,maxH=560){const cssW=c.clientWidth||800,scale=Math.min(cssW/w,maxH/h,1);c.width=Math.round(w*scale);c.height=Math.round(h*scale);return scale;}
+
 function canvasDisplayMetrics(){const rect=imageCanvas.getBoundingClientRect(),intrinsicW=imageCanvas.width||1,intrinsicH=imageCanvas.height||1,fit=Math.min(rect.width/intrinsicW,rect.height/intrinsicH),width=intrinsicW*fit,height=intrinsicH*fit;return{rect,left:rect.left+(rect.width-width)/2,top:rect.top+(rect.height-height)/2,width,height,canvasToCss:fit};}
-function drawImage(){if(!state.raw)return;const scale=fitCanvas(imageCanvas,state.w,state.h);const pix=state.preview;const id=ictx.createImageData(state.w,state.h);for(let i=0;i<pix.length;i++){id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=pix[i];id.data[i*4+3]=255;}const off=document.createElement('canvas');off.width=state.w;off.height=state.h;off.getContext('2d').putImageData(id,0,0);ictx.drawImage(off,0,0,imageCanvas.width,imageCanvas.height);if(state.roi){const r=state.roi,m=canvasDisplayMetrics(),cssToCanvas=m.canvasToCss?1/m.canvasToCss:1,handleRadius=Math.max(4,6*cssToCanvas);if(state.view==='processed' && r.h>=5){
-  ictx.fillStyle='rgba(0,155,255,0.55)';
-  for(const row of [r.y,r.y+r.h-2]) ictx.fillRect(r.x*scale,row*scale,r.w*scale,2*scale);
+function drawImage(){
+  if(!state.raw)return;
+  const {w,h,preview,boxes,roi:r,gap,bg}=state;
+  if(state.cached!==preview){
+    const off=document.createElement('canvas');off.width=w;off.height=h;
+    const ctx=off.getContext('2d'), pixels=ctx.createImageData(w,h);
+    for(let i=0;i<preview.length;i++){
+      pixels.data.fill(preview[i],4*i,4*i+3);
+      pixels.data[4*i+3]=255;
+    }
+    ctx.putImageData(pixels,0,0);
+    state.cached=preview;state.off=off;
+  }
+  const scale=Math.min(2000/w,1200/h,12);
+  imageCanvas.width=Math.max(1,Math.round(w*scale));
+  imageCanvas.height=Math.max(1,Math.round(h*scale));
+  ictx.drawImage(state.off,0,0,imageCanvas.width,imageCanvas.height);
+  const unit=canvasDisplayMetrics().canvasToCss*scale;
+  ictx.scale(imageCanvas.width/w,imageCanvas.height/h);
+  ictx.lineWidth=1.8/unit;
+  if(boxes){
+    if(state.view==='original')return;
+    boxes.forEach(({x,y,w,h},i)=>{
+      ictx.fillStyle='rgba(0,137,236,.36)';
+      for(const v of [y-gap-bg,y+h+gap])ictx.fillRect(x,v,w,bg);
+      ictx.strokeStyle=state.details[i].net===null?'#e22948':'#ff9c10';
+      ictx.strokeRect(x,y,w,h);
+    });
+    return;
+  }
+  ictx.strokeStyle='#f8ad32';ictx.strokeRect(r.x,r.y,r.w,r.h);
+  for(const x of [r.x,r.x+r.w])for(const y of [r.y,r.y+r.h]){
+    ictx.beginPath();ictx.arc(x,y,5/unit,0,2*Math.PI);ictx.fillStyle='white';ictx.fill();ictx.stroke();
+  }
 }
-ictx.strokeStyle='#f8ad32';ictx.lineWidth=Math.max(1,1.5*cssToCanvas);ictx.strokeRect(Math.round(r.x*scale)+.5,Math.round(r.y*scale)+.5,Math.round(r.w*scale),Math.round(r.h*scale));for(const [x,y] of [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]]){ictx.beginPath();ictx.arc(x*scale,y*scale,handleRadius,0,Math.PI*2);ictx.fillStyle='#fff';ictx.fill();ictx.strokeStyle='#f08a24';ictx.lineWidth=Math.max(2,2*cssToCanvas);ictx.stroke();}}}
 function plotDims(){return {w:plotCanvas.width,h:plotCanvas.height,pad:34,base:plotCanvas.height-28,top:18};}
-function drawPlot(){const c=plotCanvas,p=state.profile;if(!p){c.width=Math.max(500,c.clientWidth||500);c.height=330;pctx.clearRect(0,0,c.width,c.height);return;}c.width=Math.max(500,c.clientWidth||500);c.height=330;const d=plotDims(),min=Math.min(...p),max=Math.max(...p),ys=max===min?1:(d.base-d.top)/(max-min),xs=(d.w-d.pad*2)/(p.length-1);pctx.clearRect(0,0,d.w,d.h);pctx.strokeStyle='#77838e';pctx.beginPath();pctx.moveTo(d.pad,d.base);pctx.lineTo(d.w-d.pad,d.base);pctx.stroke();pctx.strokeStyle='#174e6a';pctx.lineWidth=2;pctx.beginPath();p.forEach((v,i)=>{const x=d.pad+i*xs,y=d.base-(v-min)*ys;i?pctx.lineTo(x,y):pctx.moveTo(x,y)});pctx.stroke();state.dividers.forEach((v,i)=>{const x=d.pad+v*xs;pctx.strokeStyle=i===0||i===state.dividers.length-1?'#b7c0c8':'#e98127';pctx.lineWidth=2;pctx.beginPath();pctx.moveTo(x,d.base);pctx.lineTo(x,d.top);pctx.stroke()});state.centers.forEach((v,i)=>{pctx.fillStyle='#174e6a';pctx.fillRect(d.pad+v*xs-2,d.base+7,4,7);pctx.fillText(`L${i+1}`,d.pad+v*xs-8,d.h-7)});$('plotStatus').textContent=`ROI x=${state.roi.x}, y=${state.roi.y}, ${state.roi.w} × ${state.roi.h}px · ${state.centers.length} lanes`;}
-function updateMeasurements(b) {
-  b.details = measureLanes(b.columns,b.dividers);
-  b.values = b.details.map(row=>row.net);
+function drawPlot(){if($('plotPanel').hidden)return;const c=plotCanvas,p=state.profile;if(!p){c.width=Math.max(500,c.clientWidth||500);c.height=330;pctx.clearRect(0,0,c.width,c.height);return;}c.width=Math.max(500,c.clientWidth||500);c.height=330;const d=plotDims(),min=Math.min(...p),max=Math.max(...p),ys=max===min?1:(d.base-d.top)/(max-min),xs=(d.w-d.pad*2)/(p.length-1);pctx.clearRect(0,0,d.w,d.h);pctx.strokeStyle='#77838e';pctx.beginPath();pctx.moveTo(d.pad,d.base);pctx.lineTo(d.w-d.pad,d.base);pctx.stroke();pctx.strokeStyle='#174e6a';pctx.lineWidth=2;pctx.beginPath();p.forEach((v,i)=>{const x=d.pad+i*xs,y=d.base-(v-min)*ys;i?pctx.lineTo(x,y):pctx.moveTo(x,y)});pctx.stroke();state.boxes.forEach((box,i)=>{
+    const x=d.pad+(box.x-state.roi.x+box.w/2-.5)*xs;
+    pctx.fillRect(x-2,d.base+7,4,7);pctx.fillText('L'+(i+1),x-7,d.h-7);
+  });
+  $('plotStatus').textContent='搜索区 '+state.roi.w+' × '+state.roi.h+' px · '+state.boxes.length+' 道';
+}
+function updateMeasurements(b){
+  b.details=measureBoxes(b);
+  b.values=b.details.map(row=>row.net);
+}
+function adjustBoxes(){
+  const b=state;
+  if(!b.boxes)return;
+  const inputs=['boxW','boxH','gap','bg'].map($);
+  if(inputs.some(el=>!el.reportValidity())){syncBoxes();return;}
+  const [w,h,gap,bg]=inputs.map(el=>Number(el.value));
+  if(w*b.boxes.length>b.w||h+2*(gap+bg)>b.h){
+    $('feedback').textContent='框和背景超过图像尺寸，请减小参数。';syncBoxes();return;
+  }
+  b.boxes.forEach(q=>{
+    q.anchorX??=q.x+q.w/2;q.anchorY??=q.y+q.h/2;
+    q.x=Math.round(q.anchorX-w/2);q.y=Math.round(q.anchorY-h/2);q.w=w;q.h=h;
+    fitBox(q,b.w,b.h,gap,bg);
+  });
+  Object.assign(b,{gap,bg,adaptation:'',view:'processed'});
+  $('feedback').textContent='';refresh();
+}
+function syncBoxes(){
+  $('boxSettings').hidden=!state.boxes;
+  if(!state.boxes)return;
+  const q=state.boxes[0];
+  for(const [key,value] of Object.entries({boxW:q.w,boxH:q.h,gap:state.gap,bg:state.bg}))$(key).value=value;
+}
+for(const id of ['boxW','boxH','gap','bg'])$(id).onchange=adjustBoxes;
+$('reselect').onclick=()=>{invalidate(state);refresh();};
+function boxIndex(p){
+  return state.boxes?.findIndex(q=>p.x>=q.x&&p.x<q.x+q.w&&p.y>=q.y-state.gap-state.bg&&p.y<q.y+q.h+state.gap+state.bg)??-1;
 }
 function updateLoadingAmounts() {
   if (!loading.profile) return;
@@ -84,14 +148,37 @@ function roiHandleAt(p,r){
   return nearest;
 }
 function roiCursor(handle){return handle==='nw'||handle==='se'?'nwse-resize':handle?'nesw-resize':'crosshair';}
-function finishImageDrag(e){if(state.drag?.type==='resize'||state.drag?.type==='new')state.drag=null;if(e?.pointerId!==undefined&&imageCanvas.hasPointerCapture(e.pointerId))imageCanvas.releasePointerCapture(e.pointerId);imageCanvas.style.cursor='crosshair';}
-imageCanvas.addEventListener('pointerdown',e=>{if(!state.raw)return;e.preventDefault();const p=imagePoint(e),r=state.roi,handle=r&&roiHandleAt(p,r);if(!p.inside&&!handle)return;state.drag=handle?{type:'resize',handle,start:p,roi:{...r}}:{type:'new',start:p};imageCanvas.style.cursor=roiCursor(handle);imageCanvas.setPointerCapture(e.pointerId);});
-imageCanvas.addEventListener('pointermove',e=>{const raw=imagePoint(e),d=state.drag;if(!d){const h=state.roi&&roiHandleAt(raw,state.roi);imageCanvas.style.cursor=roiCursor(h);return;}const p={x:Math.max(0,Math.min(state.w,raw.x)),y:Math.max(0,Math.min(state.h,raw.y))};if(d.type==='new')state.roi={x:Math.min(d.start.x,p.x),y:Math.min(d.start.y,p.y),w:Math.abs(p.x-d.start.x),h:Math.abs(p.y-d.start.y)};if(d.type==='resize'){let left=d.roi.x,top=d.roi.y,right=d.roi.x+d.roi.w,bottom=d.roi.y+d.roi.h;if(d.handle.includes('w'))left=Math.max(0,Math.min(right-2,p.x));if(d.handle.includes('e'))right=Math.min(state.w,Math.max(left+2,p.x));if(d.handle.includes('n'))top=Math.max(0,Math.min(bottom-2,p.y));if(d.handle.includes('s'))bottom=Math.min(state.h,Math.max(top+2,p.y));state.roi={x:left,y:top,w:right-left,h:bottom-top};}if(state.profile){invalidate(state);refresh()}else drawImage();});
+function finishImageDrag(e){state.drag=null;if(e?.pointerId!==undefined&&imageCanvas.hasPointerCapture(e.pointerId))imageCanvas.releasePointerCapture(e.pointerId);imageCanvas.style.cursor='crosshair';}
+imageCanvas.addEventListener('pointerdown',e=>{if(!state.raw)return;e.preventDefault();
+if(state.boxes){
+  if(state.view==='original')return;
+  const start=imagePoint(e),i=boxIndex(start);
+  if(i<0)return;
+  state.drag={type:'box',i,start,...state.boxes[i]};
+  imageCanvas.setPointerCapture(e.pointerId);return;
+}
+const p=imagePoint(e),r=state.roi,handle=r&&roiHandleAt(p,r);if(!p.inside&&!handle)return;state.drag=handle?{type:'resize',handle,start:p,roi:{...r}}:{type:'new',start:p};imageCanvas.style.cursor=roiCursor(handle);imageCanvas.setPointerCapture(e.pointerId);});
+imageCanvas.addEventListener('pointermove',e=>{const raw=imagePoint(e),d=state.drag;
+if(state.boxes){
+  imageCanvas.style.cursor=state.view!=='original'&&boxIndex(raw)>=0?'move':'default';
+  if(d?.type!=='box')return;
+  const q=state.boxes[d.i];
+  if(d.blocked){
+    $('feedback').textContent='移位会截断识别出的条带，请缩小背景间隔或背景高度，或使用留白更多的原图。';
+    return;
+  }
+  q.x=Math.max(0,Math.min(state.w-q.w,d.x+Math.round(raw.x-d.start.x)));
+  const margin=state.bg+state.gap;
+  q.y=Math.max(margin,Math.min(state.h-q.h-margin,d.y+Math.round(raw.y-d.start.y)));
+  q.shift='';q.blocked=false;q.band=null;
+  delete q.anchorX;delete q.anchorY;
+  refresh();return;
+}
+if(!d){const h=state.roi&&roiHandleAt(raw,state.roi);imageCanvas.style.cursor=roiCursor(h);return;}const p={x:Math.max(0,Math.min(state.w,raw.x)),y:Math.max(0,Math.min(state.h,raw.y))};if(d.type==='new')state.roi={x:Math.min(d.start.x,p.x),y:Math.min(d.start.y,p.y),w:Math.abs(p.x-d.start.x),h:Math.abs(p.y-d.start.y)};if(d.type==='resize'){let left=d.roi.x,top=d.roi.y,right=d.roi.x+d.roi.w,bottom=d.roi.y+d.roi.h;if(d.handle.includes('w'))left=Math.max(0,Math.min(right-2,p.x));if(d.handle.includes('e'))right=Math.min(state.w,Math.max(left+2,p.x));if(d.handle.includes('n'))top=Math.max(0,Math.min(bottom-2,p.y));if(d.handle.includes('s'))bottom=Math.min(state.h,Math.max(top+2,p.y));state.roi={x:left,y:top,w:right-left,h:bottom-top};}if(state.profile){invalidate(state);refresh()}else drawImage();});
 imageCanvas.addEventListener('pointerup',finishImageDrag);
 imageCanvas.addEventListener('pointercancel',finishImageDrag);
 imageCanvas.addEventListener('lostpointercapture',finishImageDrag);
-$('analyzeBtn').addEventListener('click',analyze);plotCanvas.addEventListener('pointerdown',e=>{if(!state.dividers)return;const r=plotCanvas.getBoundingClientRect(),x=(e.clientX-r.left)*plotCanvas.width/r.width,d=plotDims(),idx=state.dividers.slice(1,-1).findIndex(v=>Math.abs(d.pad+v*(d.w-d.pad*2)/(state.profile.length-1)-x)<12);if(idx>=0)state.drag={type:'divider',idx:idx+1};});plotCanvas.addEventListener('pointermove',e=>{if(!state.drag||state.drag.type!=='divider')return;const r=plotCanvas.getBoundingClientRect(),x=(e.clientX-r.left)*plotCanvas.width/r.width,d=plotDims(),i=state.drag.idx,v=Math.round((x-d.pad)*(state.profile.length-1)/(d.w-d.pad*2));state.dividers[i]=Math.max(state.dividers[i-1]+1,Math.min(state.dividers[i+1]-1,v));drawPlot();renderResults()});plotCanvas.addEventListener('pointerup',()=>state.drag=null);
-
+$('analyzeBtn').onclick=()=>analyze(false);
 const bands = [];
 let state = {}, reference = null, serial = 0;
 const entire = b => ({x:0,y:0,w:b.w,h:b.h});
@@ -222,7 +309,7 @@ function renderBands() {
   }));
 }
 function invalidate(b) {
-  b.details=b.columns=b.profile=b.centers=b.dividers=b.values=null;
+  b.details=b.boxes=b.profile=b.values=null; b.drag=null;b.adaptation='';
 }
 function resetRegion() {
   if(!state.raw) return;
@@ -250,22 +337,23 @@ function analyze(all=false) {
   if(!Number.isInteger(n)||n<1||n>100) return alert('泳道数应为 1 至 100 的整数。');
   const skipped=[];
   for(const b of all===true ? bands : [state]) {
-    if(b.profile && all===true) continue; // preserve manual dividers
+    if(b.profile) continue; // keep manual positions
     const roi=normaliseRoi(b.roi,b.w,b.h);
     if(roi.w<2*n || roi.h<5) {skipped.push(b.name); continue;}
     b.roi=roi;
-    b.columns=laneColumns(b.raw,b.w,roi,$('polarity').value==='bright',b.valid);
-    b.profile=b.columns.curve;
-    const a=autoDividers(b.profile,n);
-    b.centers=a.centers;
-    b.dividers=a.dividers;
+    Object.assign(b,findBoxes(b,n,$('polarity').value==='bright'),{view:'processed'});
     updateMeasurements(b);
   }
-  $('feedback').textContent=skipped.length ? '选区高度至少 5 px，宽度至少为泳道数的 2 倍，请重新框选：'+skipped.join('、') : '请逐图检查泳道分隔线。';
+  $('feedback').textContent=skipped.length ? '选区高度至少 5 px，宽度至少为泳道数的 2 倍，请重新框选：'+skipped.join('、') : '请核对橙框与蓝色背景。重定位请先点「重选范围」。';
   refresh();
 }
 $('all').onclick=()=>analyze(true);
 function refresh() {
+  syncBoxes();
+  if(state.boxes)updateMeasurements(state);
+  $('analyzeBtn').disabled=!!state.boxes;
+  $('reselect').disabled=!state.boxes;
+  $('processedBtn').disabled=!state.boxes;
   if(state.raw) drawImage(); else imageCanvas.width=300;
   $('imageMeta').textContent=state.raw ? state.name+' · '+state.bits+' 位'+(state.bits===16?'（预览自动拉伸）':'')+' · '+state.w+' × '+state.h+' px' : '尚未添加图片';
   $('originalBtn').classList.toggle('active',state.view!=='processed');
@@ -278,13 +366,20 @@ function refresh() {
 
 let tableRows=[], ratioRows=[];
 function renderResults() {
-  if(state.profile) updateMeasurements(state);
+
   renderBands();
   const rs=state.details || [];
   $('resultsBody').innerHTML=detailRows().slice(1).map(row=>
     '<tr>'+row.map(value=>'<td>'+value+'</td>').join('')+'</tr>'
   ).join('') || '<tr><td colspan="4">尚无结果</td></tr>';
-  const control=reference || (bands.length===1 ? state : null);
+  $('issues').textContent=[state.adaptation,state.bg===1&&rs.length?'单侧背景仅 1 行，建议使用留白更多的原图':'',
+    ...rs.map((r,i)=>r.issue?'L'+(i+1)+' '+r.issue:'')].filter(Boolean).join(' · ');
+  const control=reference;
+  $('loadingPanel').hidden=!control;
+  $('clearRef').hidden=!control;
+  $('refName').textContent=control?'内参 · '+control.name:'';
+  $('summaryTitle').textContent=control && bands.length>1?'灰度与内参比值':'校正积分灰度';
+  $('ratios').hidden=!control || bands.length<2;
   loading.profile=control?.profile;
   loading.signals=control?.values || [];
   renderLoading();
@@ -310,19 +405,20 @@ function renderResults() {
     cells.forEach((value,j)=>{
       const cell=document.createElement(i?'td':'th');
       if(j>bands.length) cell.className='ratio';
-      cell.textContent=value;
+      cell.textContent=typeof value==="number"?Number(value.toFixed(4)):value;
       row.append(cell);
     });
   });
   const messages=[];
-  if(!reference) messages.push('请在条带列表中选择内参');
-  else messages.push('内参为 '+reference.name);
-  if(bands.length<2) messages.push('至少需要两张图才能计算比值');
+  if(bands.some(b=>b.details?.some(r=>r.limit))) messages.push('有像素达到信号端点，请确认曝光在线性范围内');
+  if(reference) messages.push('内参为 '+reference.name);
+  else if(bands.length>1) messages.push('在条带列表中选择内参可计算比值');
+  if(!bands.length) messages.push('添加图片并分析后，灰度结果会显示在这里');
   if(pending) messages.push(pending+' 张图待分析');
-  if(bands.some(b=>b.values?.includes(null))) messages.push('部分泳道覆盖旋转空白，请重新框选');
-  if(bands.some(b=>b.values?.some(v=>v!==null && v<=0))) messages.push('部分校正值 ≤ 0，请检查极性和背景行');
+  if(bands.some(b=>b.values?.includes(null))) messages.push('部分测量框无效，请在顶部打开「测量明细」查看原因');
+  if(bands.some(b=>b.values?.some(v=>v!==null && v<=0))) messages.push('部分校正值 ≤ 0，请检查极性和背景区');
   if(new Set(bands.map(b=>b.bits)).size>1) messages.push('位深不同的图片无法直接计算比值');
-  if(new Set(bands.filter(b=>b.values).map(b=>b.roi.w+'x'+b.roi.h)).size>1) messages.push('选区尺寸不同，请检查积分范围是否可比');
+  if(new Set(bands.filter(b=>b.values).map(b=>b.boxes[0].w+'x'+b.boxes[0].h)).size>1) messages.push('选区尺寸不同，请检查积分范围是否可比');
   $('summary').textContent=messages.join('。');
   $('ratios').disabled=!targets.length || !!pending;
   $('matrix').disabled=$('export').disabled=!n || !!pending;
@@ -347,16 +443,32 @@ function saveRows(rows,name) {
   a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
   a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-function detailRows() {
-  return [['泳道','校正积分灰度','背景均值','信号区均值'],...(state.details||[]).map((r,i)=>[
-    i+1,r.net??'—',r.background?.toFixed(4)??'—',r.mean?.toFixed(4)??'—'
-  ])];
+function detailRows(){
+  const f=v=>v==null?'—':Number(v.toFixed(5));
+  return [['泳道','校正积分灰度','背景均值','信号均值','上背景','下背景','X','Y','宽','高','面积','间隔','背景高','端点像素','状态','位深','极性','旋转角度'],
+    ...(state.details||[]).map((r,i)=>{
+      const q=state.boxes[i];
+      return [i+1,r.net??'—',f(r.background),f(r.mean),f(r.upper),f(r.lower),q.x,q.y,q.w,q.h,q.w*q.h,state.gap,state.bg,r.limit??'—',r.issue||'正常',state.bits,state.bright?'亮带':'暗带',state.rotation];
+    })];
 }
+$('detailHead').innerHTML=detailRows()[0].map(v=>'<th>'+v+'</th>').join('');
 $('ratios').onclick=e=>copyRows(ratioRows,e.currentTarget);
 $('matrix').onclick=e=>copyRows(tableRows,e.currentTarget);
 $('export').onclick=()=>saveRows(tableRows,'WB-多条带灰度与比值');
 $('copyValuesBtn').onclick=e=>copyRows(detailRows().slice(1).map(r=>[r[1]]),e.currentTarget);
 $('copyTableBtn').onclick=e=>copyRows(detailRows(),e.currentTarget);
 $('csvBtn').onclick=()=>saveRows(detailRows(),'wb-corrected-gray');
+for(const id of ['showPlot','showDetails']){
+  const button=$(id), panel=$(button.getAttribute('aria-controls'));
+  button.onclick=()=>{
+    panel.hidden=!panel.hidden;
+    button.setAttribute('aria-pressed',String(!panel.hidden));
+    if(!panel.hidden && id==='showPlot')drawPlot();
+  };
+}
+$('clearRef').onclick=()=>{reference=null;renderResults();};
 window.addEventListener('resize',()=>{drawImage();drawPlot()});
 refresh();
+$('boxSettings').addEventListener('keydown',e=>{
+  if(e.key==='Enter' && e.target.tagName==='INPUT')e.target.blur();
+});
